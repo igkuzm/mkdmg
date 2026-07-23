@@ -2,21 +2,28 @@
 #
 # Creates a disk image (dmg) on Mac OS X from the command line.
 # usage:
-#    mkdmg <volname> <vers> <srcdir>
+#    mkdmg <volname> <vers> <width> <height> <srcdir>
 #
 # Where <volname> is the name to use for the mounted image, <vers> is the version
 # number of the volume and <srcdir> is where the contents to put on the dmg are.
 #
+# To set background image - copy and save it as .background/image.png
+#
 # The result will be a file called <volname>-<vers>.dmg
 
-if [ $# != 3 ]; then
- echo "usage: mkdmg volname vers srcdir"
+X=60
+Y=60
+
+if [ $# != 5 ]; then
+ echo -e "usage: \n\tmkdmg volname vers width height srcdir\nTo set background image - copy and save it as .background/image.png"
  exit 0
 fi
 
 VOL="$1"
 VER="$2"
-FILES="$3"
+WINW="$3"
+WINH="$4"
+FILES="$5"
 
 DMG="/tmp/$VOL.dmg"
 
@@ -34,9 +41,13 @@ cp -Rv "${FILES}"/.DS_Store "/Volumes/$VOL"
 osascript -e 'tell application "Finder"' \
 					-e "tell disk \"${VOL}\"" \
 					-e 'open' \
+					-e "set theWidth to (${WINW} + ${X})" \
+					-e "set theHeight to (${WINH} + ${Y})" \
 					-e 'tell container window' \
 					-e 'set current view to icon view' \
 					-e 'set toolbar visible to false' \
+					-e 'set statusbar visible to false' \
+					-e "set the bounds to {${X}, ${Y}, theWidth, theHeight}" \
 					-e 'set statusbar visible to false' \
 					-e 'end tell' \
 					-e 'set opts to the icon view options of container window' \
@@ -44,6 +55,10 @@ osascript -e 'tell application "Finder"' \
 					-e 'set arrangement to not arranged' \
 					-e 'end tell' \
 					-e 'set background picture of opts to file ".background:image.png"' \
+					-e 'delay 1' \
+					-e 'tell container window' \
+					-e "set the bounds to {${X}, ${Y}, theWidth, theHeight}" \
+					-e 'end tell' \
 					-e 'close' \
 					-e '--give the finder some time to write the .DS_Store file' \
 					-e 'delay 10' \
